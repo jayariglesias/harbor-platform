@@ -1,0 +1,65 @@
+{
+  "name": "desktop-harbor",
+  "version": "1.0.0",
+  "private": true,
+  "productName": "Harbor",
+  "description": "Desktop control plane for local WSL environments",
+  "author": "Harbor",
+  "main": "electron/main/index.js",
+  "scripts": {
+    "dev": "electron .",
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.0.12"
+  },
+  "dependencies": {
+    "node-pty": "^1.1.0"
+  },
+  "build": {
+    "appId": "com.harbor.desktop",
+    "productName": "Harbor",
+    "directories": {
+      "output": "../../dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "package.json",
+      "!**/*.pdb",
+      "!**/node_modules/node-pty/deps/**",
+      "!**/node_modules/node-pty/src/**",
+      "!**/node_modules/node-pty/scripts/**",
+      "!**/node_modules/node-pty/binding.gyp",
+      "!**/node_modules/node-addon-api/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../../scripts",
+        "to": "scripts",
+        "filter": [
+          "*.sh"
+        ]
+      }
+    ],
+    "asarUnpack": [
+      "**/node_modules/node-pty/**/*"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "icon": "src/assets/icon.ico",
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Harbor"
+    }
+  }
+}

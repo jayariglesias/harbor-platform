@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Harbor</title>
+    <link rel="icon" href="../assets/logo.png" />
+    <link rel="stylesheet" href="../vendor/xterm/xterm.css" />
+    <link rel="stylesheet" href="./globals.css" />
+  </head>
+  <body class="booting">
+    <div id="boot" class="boot" role="status" aria-live="polite">
+      <img src="../assets/logo.png" alt="" width="76" height="76" />
+      <h1>Harbor</h1>
+      <p id="bootText">
+        Opening Harbor<span class="scan-dots" aria-hidden="true"
+          ><span>.</span><span>.</span><span>.</span></span
+        >
+      </p>
+      <div class="boot-bar" aria-hidden="true"><span></span></div>
+      <button id="bootRetryBtn" type="button" hidden>Retry</button>
+    </div>
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-brand">
+        <img src="../assets/logo.png" alt="" width="16" height="16" />
+        <span>Harbor</span>
+      </div>
+      <nav
+        class="titlebar-menus"
+        id="titlebarMenus"
+        aria-label="Application"
+      ></nav>
+      <div class="titlebar-drag"></div>
+    </header>
+    <div class="app">
+      <aside>
+        <button
+          id="windowsNav"
+          class="distro"
+          data-select="windows"
+          type="button"
+        >
+          <span class="name"><span class="dot on"></span>Windows</span>
+          <small>this machine</small>
+        </button>
+        <div class="sidebar-section">
+          <span>Distros</span>
+          <small id="sidebarDistroMeta">Reading…</small>
+        </div>
+        <input
+          id="distroFilter"
+          class="sidebar-filter"
+          type="search"
+          placeholder="Filter distros"
+        />
+        <div id="distroList"></div>
+        <div id="sidebarFoot"></div>
+      </aside>
+      <main>
+        <div class="top">
+          <div class="top-identity">
+            <h2 id="title">Overview</h2>
+            <p class="top-meta">
+              <span id="subtitle">New distros appear here automatically.</span>
+              <span id="refreshed" class="meta"></span>
+              <span
+                id="liveState"
+                class="meta"
+                title="Ports and state refresh every 2s"
+              >
+                <span class="dot on"></span>live
+              </span>
+            </p>
+          </div>
+          <div id="panelActions" class="panel-actions"></div>
+        </div>
+        <div id="error" class="error"></div>
+        <div class="workspace">
+          <section class="terminal-pane">
+            <div class="terminal-bar">
+              <div>
+                <strong id="terminalTitle">Terminal</strong>
+                <p id="terminalMeta" class="meta"></p>
+              </div>
+              <div class="terminal-tools">
+                <label>
+                  Shell
+                  <select id="shellSelect"></select>
+                </label>
+                <div class="terminal-actions">
+                  <button id="copyBtn" type="button" data-label="Copy">
+                    Copy
+                  </button>
+                  <button id="pasteBtn" type="button" data-label="Paste">
+                    Paste
+                  </button>
+                  <button
+                    id="reconnectBtn"
+                    type="button"
+                    data-label="Reconnect"
+                  >
+                    Reconnect
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div id="terminalEmpty" class="terminal-empty" hidden>
+              <p id="terminalEmptyText">Start this distro to open a shell.</p>
+              <button id="terminalStartBtn" class="primary" type="button">
+                Start distro
+              </button>
+            </div>
+            <div id="terminalHost"></div>
+          </section>
+          <aside class="inspector" id="inspector"></aside>
+        </div>
+      </main>
+    </div>
+    <div id="settingsDialog" class="modal" hidden>
+      <div
+        class="modal-card settings-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settingsTitle"
+      >
+        <div class="settings-head">
+          <div>
+            <h2 id="settingsTitle" tabindex="-1">Settings</h2>
+            <p id="settingsCopy">
+              App-wide list, default distro shell, and default distro display.
+            </p>
+          </div>
+          <button
+            id="settingsCloseBtn"
+            class="icon-btn"
+            type="button"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div class="settings-layout">
+          <div id="settingsBody" class="settings-body"></div>
+        </div>
+        <div class="settings-foot">
+          <button id="settingsResetBtn" type="button">Show everything</button>
+        </div>
+      </div>
+    </div>
+    <div id="addDistroDialog" class="modal" hidden>
+      <div
+        class="modal-card settings-card add-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="addDistroTitle"
+      >
+        <div class="settings-head">
+          <div>
+            <h2 id="addDistroTitle" tabindex="-1">Add distro</h2>
+            <p>
+              Install a new environment, or import one from a file. Harbor
+              installs without launching. The first start may ask for a Linux
+              user.
+            </p>
+          </div>
+          <button
+            id="addDistroCloseBtn"
+            class="icon-btn"
+            type="button"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div class="settings-body add-body">
+          <label class="add-field">
+            Harbor name
+            <input id="addDistroName" type="text" placeholder="wsl-project" />
+          </label>
+          <label class="add-field">
+            Method
+            <select id="addDistroMode">
+              <option value="install">Install from WSL catalog</option>
+              <option value="install-file">Install from a local file</option>
+              <option value="import-tar">Import a tar archive</option>
+              <option value="import-vhd">Import a VHDX copy</option>
+              <option value="import-vhd-inplace">Use an existing VHDX</option>
+            </select>
+          </label>
+          <div data-add-mode="install">
+            <label class="add-field">
+              Distribution
+              <select id="addDistroCatalog"></select>
+            </label>
+          </div>
+          <div data-add-file hidden>
+            <label class="add-field">
+              Source file
+              <span class="add-browse">
+                <input id="addDistroFile" type="text" />
+                <button id="addDistroBrowseFile" type="button">Browse</button>
+              </span>
+            </label>
+          </div>
+          <div data-add-location>
+            <label class="add-field">
+              Install location
+              <span class="add-browse">
+                <input
+                  id="addDistroLocation"
+                  type="text"
+                  placeholder="C:\WSL\wsl-project"
+                />
+                <button id="addDistroBrowseLocation" type="button">
+                  Browse
+                </button>
+              </span>
+            </label>
+          </div>
+          <label class="setting-row">
+            <input id="addDistroStart" type="checkbox" />
+            <span>Start after adding</span>
+          </label>
+          <p id="addDistroError" class="error"></p>
+        </div>
+        <div class="settings-foot">
+          <button id="addDistroCancel" type="button">Cancel</button>
+          <button id="addDistroSubmit" class="primary" type="button">
+            Add
+          </button>
+        </div>
+      </div>
+    </div>
+    <div id="confirmDialog" class="modal" hidden>
+      <div
+        class="modal-card confirm-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirmTitle"
+      >
+        <div class="settings-head">
+          <h2 id="confirmTitle">Confirm</h2>
+          <button
+            id="confirmCloseBtn"
+            class="icon-btn"
+            type="button"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <p id="confirmMessage"></p>
+        <div id="confirmTyped" class="confirm-typed" hidden>
+          <label class="add-field">
+            <span>Type <strong>delete</strong> to confirm</span>
+            <input
+              id="confirmTypedWord"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+          <label class="add-field">
+            <span
+              >Type <strong id="confirmTypedNameLabel">distro name</strong> to
+              confirm</span
+            >
+            <input
+              id="confirmTypedName"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </label>
+        </div>
+        <div class="actions">
+          <button id="confirmCancel" type="button">Cancel</button>
+          <button id="confirmOk" class="primary" type="button">Confirm</button>
+        </div>
+      </div>
+    </div>
+    <div id="aboutDialog" class="modal" hidden>
+      <div
+        class="modal-card about-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="aboutTitle"
+      >
+        <div class="settings-head">
+          <h2 id="aboutTitle" tabindex="-1">About Harbor</h2>
+          <button
+            id="aboutCloseBtn"
+            class="icon-btn"
+            type="button"
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+        <div class="about-body">
+          <img src="../assets/logo.png" alt="" width="64" height="64" />
+          <h3>Harbor</h3>
+          <p id="aboutVersion" class="about-version">Version</p>
+          <p class="about-copy">Local WSL environments on this machine.</p>
+          <div class="about-update">
+            <p id="aboutUpdateStatus">Checking for updates…</p>
+            <div class="about-update-actions">
+              <button id="aboutCheckBtn" type="button">
+                Check for updates
+              </button>
+              <button id="aboutUpdateBtn" class="primary" type="button" hidden>
+                Update
+              </button>
+            </div>
+          </div>
+          <dl class="about-details">
+            <div>
+              <dt>WSL</dt>
+              <dd id="aboutWsl">-</dd>
+            </div>
+            <div>
+              <dt>System</dt>
+              <dd id="aboutPlatform">-</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="settings-foot about-foot">
+          <button id="aboutCopyBtn" type="button">Copy details</button>
+          <button id="aboutDoneBtn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+    <script src="../vendor/xterm/xterm.js"></script>
+    <script src="../vendor/xterm/addon-fit.js"></script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
